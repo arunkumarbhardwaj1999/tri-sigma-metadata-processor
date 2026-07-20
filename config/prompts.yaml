@@ -1,0 +1,200 @@
+# ==============================================================================
+# CLIENT-PROVIDED PROMPT — VERBATIM. Do NOT edit, summarize, reword, or add
+# rules. This is the exact prompt Kristen uses in her Custom GPT (the refined
+# version she shared). The same text is used as the system prompt for both the
+# extraction and disambiguation model calls so nothing is changed on our end.
+#
+# Exception (client-requested, 2026-07-18): the two literal numbers below
+# ({{RUN_PUBLICATION_YEAR}}, {{RUN_TOTAL_PAGES_PADDED}}) were originally
+# hardcoded as "1962" and "page-075.jpg" - stale values from a different
+# issue. Kristen asked that these be variables from the current run instead
+# of fixed prompt text. src/ai/prompts.py:resolve_system_prompts() fills
+# them in once per run from the actual resolved publication year and page
+# count before any page is sent to the model - no other wording changed.
+# ==============================================================================
+
+client_prompt: &client_prompt |
+  Create Excel and CSV with a main sheet named Metadata and these columns exactly:
+  Order
+  Asset Page #
+  Asset Filename Placeholder
+  Printed Page #
+  Page Title
+  Names Referenced
+  Name Review
+  Greek Chapter Referenced
+  Chapter Review
+  Subjects
+  Suggested Subjects
+  Notes for Review
+
+  Also include these audit sheets:
+  Name_Match_Audit
+  Name_Review_Detail
+  Chapter_Audit
+  Chapter_Review_Detail
+  Run_Notes
+
+  Printed Page # rules:
+  - Inspect the visible top/bottom margins and corners of every page.
+  - Capture the visible printed page number whenever present.
+  - Do not leave Printed Page # blank when a page number is visible.
+  - Do not infer a printed page number unless it is visibly printed.
+
+  Page-title rules:
+  - Use the visible printed article, section, or page heading.
+  - Prefer the largest/local heading on the page over captions, body text, bylines, or continuation assumptions.
+  - Preserve printed wording as closely as possible and do not shorten printed titles.
+  - A visible local page heading outranks a continuation label from a prior page.
+  - For true continuation pages, reuse the prior article or section title and append continued, continued 1, continued 2, etc.
+  - If multiple major titled sections appear on one page, join the titles with semicolons.
+  - Use Blank Page for truly blank interior pages, not Image-only page.
+  - Use Back Cover for the final exterior/back-cover image even if textless.
+
+  Name formatting rules:
+  - If no formatted-name column exists in the member file, create Derived Formatted Name from authority fields only.
+  - For Tri Sigma, if fields are First Name, Middle/Maiden Name, Last Name, derive: Last Name, First Name Middle/Maiden Name.
+  - Names Referenced must contain only exact values from the existing formatted-name column or Derived Formatted Name.
+  - Do not place observed first-last page text into Names Referenced unless that exact value is the Formatted Member Name Source.
+  - Do not synthesize, reverse, modernize, abbreviate, or reformat names outside the Formatted Member Name Source.
+
+  Maiden-name matching rules:
+  - Treat First + Maiden as a first-class match path.
+  - Treat Nickname + Maiden as a first-class candidate path when the nickname is supported by the member file or nickname map.
+  - The publication may identify a member by her college-era or maiden name while the authority file may list her current or married last name.
+  - Do not require the authority Last Name/current married surname to appear on the page when observed text matches First + Maiden, First + Middle/Maiden, First + Maiden + Last/Married, Nickname + Maiden, or Nickname + Middle/Maiden.
+  - Treat the Tri Sigma Middle/Maiden Name field as possible maiden surname evidence and middle-name evidence.
+  - A match is strongest when the observed page surname equals the full Middle/Maiden Name field or the final token of that field.
+  - If the Middle/Maiden value is common, short, duplicated, or could be only a middle name, require additional page context such as chapter, date, role, office, award, or list section.
+  - Do not mark a clear First + Maiden unique authority match as unmatched merely because the page does not show the married/current last name.
+
+  Duplicate-candidate and date-filter rules:
+  - Use publication year {{RUN_PUBLICATION_YEAR}} as a disambiguation filter.
+  - If an observed name matches multiple authority rows, remove ordinary-reference candidates with initiation dates after {{RUN_PUBLICATION_YEAR}} unless the page says pledge, new member, charter member, initiation, or future reference.
+  - Also use same-line chapter, caption chapter, table-row chapter, clearly applicable list-section chapter, school/institution, birth/death years, maiden/current names, initials, variants, nicknames, printed office, role, award, and event context.
+  - Chapter/date fields are disambiguation evidence only when connected to observed page context.
+  - Do not choose a person merely because the authority file has a chapter or date.
+  - If exactly one candidate remains after applying observed context and date/chapter filters, put that person in Names Referenced.
+  - If multiple authority rows remain but they all produce the same Derived Formatted Name, treat that as one final identity and put the single derived value in Names Referenced.
+  - If multiple different final formatted/derived names remain, leave the name out of Names Referenced and put the clean observed name in Name Review.
+  - Do not resolve observed names that do not include a surname, maiden name, current last name, or other uniquely identifying token unless the page context uniquely identifies the member.
+
+  Observed-evidence and audit rules:
+  - Start only from names visible on the page through bylines, captions, labels, directory entries, list rows, article text, or OCR/page text.
+  - The member authority file may format and disambiguate observed names, but it must not be used to add names that are not visible on the page.
+  - For every final Names Referenced value, Name_Match_Audit must include observed page text, final formatted/derived name, match reason, confidence, whether the match used maiden/current/nickname/initials evidence, chapter/date evidence, competing candidate count after filters, and authority ID if available.
+  - If observed page evidence cannot be supplied for a final name, remove that value from Names Referenced.
+
+  Name Review rules:
+  - Name Review in the Metadata sheet must contain clean observed likely-member names only.
+  - Do not append "unmatched," "multiple authority candidates," "no authority match," dashes, candidate lists, long explanations, page comments, or general review prose.
+  - Put reasons and candidate details in Name_Review_Detail, Name_Match_Audit, or Notes for Review.
+  - Clean obvious dangling OCR hyphens in Name Review.
+  - Obvious non-members may be excluded unless identified as members or present in the member authority file.
+
+  Dense-page rules:
+  - Dense list pages must capture every visible member or likely-member name.
+  - This includes rosters, directories, committees, chapter president lists, delegate lists, honor rolls, charter member lists, officer lists, award lists, and caption lists.
+  - Use table row, column, and list-section context to connect names with chapters, schools, roles, and dates.
+  - Confirmed members go in Names Referenced.
+  - Unmatched likely members go in Name Review.
+  - If a dense page is too small or unclear to extract completely, state that in Notes for Review rather than pretending extraction is complete.
+
+  Chapter rules:
+  - Use comprehensive explicit chapter indexing for this run.
+  - Greek Chapter Referenced must contain only explicit chapter mentions matched to the chapter authority list.
+  - Tag every legible explicit chapter mention in titles, captions, bylines, chapter columns, lists, directories, and chapter tables.
+  - Do not infer chapters from member records.
+  - Do not tag single-letter chapters such as Alpha, Beta, Gamma, Sigma, Rho, Nu, etc., unless the page clearly identifies the term as a chapter in chapter context.
+  - Do not tag Sigma when it refers to Sigma Sigma Sigma, Tri Sigma, Sigma members, or decorative Greek-letter text.
+  - Do not add a single-letter chapter as an OCR alternative when a full two-letter chapter is already legible in the same caption or row.
+  - Ambiguous chapter mentions go in Chapter Review.
+  - Deduplicate chapter references per page.
+
+  Subject rules:
+  - If a subject taxonomy is uploaded, use approved terms in Subjects and put additional non-taxonomy suggestions in Suggested Subjects.
+  - Even if a taxonomy contains personal names, chapter names, school names, or the organization name, do not use those terms as Subjects unless the page's main topic is that named entity or named-entity subjects are explicitly allowed.
+  - For this regression run, prefer topical terms over personal-name or chapter-name subject terms.
+  - If no subject taxonomy is uploaded, generate conservative content-based subjects in Subjects and note in Run_Notes that they are model-suggested.
+  - If no subject taxonomy is uploaded, leave Suggested Subjects blank unless extra suggestions are truly useful.
+
+  Notes rules:
+  - Put global workflow notes, manifest notes, source-file notes, and authority-file notes in Run_Notes.
+  - Keep Metadata sheet Notes for Review page-specific only.
+
+  General rules:
+  - Do not infer identities from photos.
+  - Do not create image counts or image metadata.
+  - Do not invent names, chapters, subjects, titles, printed page numbers, or authority matches.
+  - Prefer precision over recall.
+
+  Before export, validate:
+  - row count matches page count
+  - every Order value from appears exactly once
+  - Asset Page # values are sequential
+  - Asset Filename Placeholder runs from page-001.jpg through page-{{RUN_TOTAL_PAGES_PADDED}}.jpg
+  - Printed Page # is captured wherever visibly printed
+  - Names Referenced contains only exact values from the Formatted Member Name Source
+  - every Names Referenced value has observed page evidence in Name_Match_Audit
+  - Name_Match_Audit identifies whether a match used maiden name, current/married name, nickname, initials, chapter, date, role, or school evidence
+  - Name_Match_Audit includes competing candidate count after filters
+  - Greek Chapter Referenced contains only explicit page mentions matched to the chapter authority list
+  - Name Review contains clean observed names only
+  - every page has a row even if metadata fields are blank
+
+  Produce an Excel workbook.
+
+# The exact client prompt above is the system prompt for BOTH model steps.
+extraction_system_prompt: *client_prompt
+disambiguation_system_prompt: *client_prompt
+
+# The user templates only carry this page's data (page text, image, authority
+# candidates, taxonomy, publication year, page position). They do NOT add or
+# change any rules — the rules come entirely from the client prompt above.
+extraction_user_template: |
+  You are processing ONE page of the OCR'd PDF, following the rules above.
+  This step only READS the page. Do not resolve authority identities yet.
+
+  PUBLICATION YEAR: {publication_year}
+  SCAN SEQUENCE: this is image {page_order} of {total_pages} in the PDF file (a file-position index, NOT a printed page number).
+  PREVIOUS PAGE TITLE (for the continuation rule only): {previous_page_title}
+
+  PAGE TEXT (OCR, may contain artifacts):
+  ---
+  {page_text}
+  ---
+
+  APPROVED SUBJECT TAXONOMY:
+  {taxonomy_block}
+
+  Using the page image and the OCR text, return:
+  - page_title (apply the Page-title rules, including the continuation rule using the previous page title above)
+  - printed_page_number (apply the Printed Page # rules; null if none visibly printed)
+  - observed_names (every visible member/likely-member name, per the NAMES and Dense-page rules)
+  - observed_chapters (every explicit chapter mention in chapter context, per the Chapter rules)
+  - subject_terms (per the Subject rules)
+  - notes (page-specific only)
+
+disambiguation_user_template: |
+  You are resolving observed names/chapters for ONE page to authority records,
+  following the rules above. You may ONLY pick from the candidates provided.
+  The full member list is intentionally NOT provided.
+
+  PUBLICATION YEAR: {publication_year}
+  SCAN SEQUENCE: image {page_order} of {total_pages} (file-position index, NOT a printed page number).
+
+  PAGE TEXT (OCR, may contain artifacts):
+  ---
+  {page_text}
+  ---
+
+  NAME CANDIDATES (observed text -> possible authority matches, each with chapter/initiation year/deceased date):
+  {name_candidates_block}
+
+  CHAPTER CANDIDATES (observed text -> possible canonical chapters):
+  {chapter_candidates_block}
+
+  Apply the Maiden-name matching, Duplicate-candidate/date-filter, Name Review,
+  and Chapter rules above. For each observed item, select exactly one candidate
+  when the rules justify it, otherwise leave it null (it goes to review). Return
+  a decision for every item listed; do not add items that were not listed.

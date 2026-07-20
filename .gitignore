@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+logs/*.log
+data/output/*.xlsx
+data/output/*.csv
+data/output/*.zip
+.~lock.*
+
+# Large source files / generated run artifacts - not committed, kept
+# locally only. These contain real client PII (member names, birthdates)
+# and full OCR text dumps of copyrighted content - never belongs in git
+# history, even a private repo.
+Input data files/
+data/delivery_package/
+delivery_zips/
+
+# Client business/screening info - not code, keep local only.
+PDF Metadata Processing Project Summary.xlsx

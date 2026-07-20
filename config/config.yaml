@@ -1,0 +1,37 @@
+paths:
+  input_pdf: "Input data files/Tri Sigma_Box18 of 19_Vol61_No2_ocr.pdf"
+  reference_output: "Input data files/tri_sigma_vol61_no2_metadata.xlsx"
+  membership_file: "Input data files/Tri Sigma Membership List_013026.xlsx"
+  chapter_file: "Input data files/Chapter List_011626.xlsx"
+  nicknames_file: "Input data files/Nicknames Reference.xlsx"
+  taxonomy_file: "Input data files/trisigma_subject_taxonomy_seed.csv"
+  batch_control_file: "config/batch_control.yaml"
+  output_workbook: "data/output/Metadata_Output.xlsx"
+  output_metadata_csv: "data/output/Metadata_Output.csv"
+  log_file: "logs/pipeline.log"
+  delivery_package_dir: "data/delivery_package"
+
+publication:
+  # Issue-specific. Prefer CLI --year or batch_control.publication_year.
+  # This Tri Sigma Vol 61 No 2 issue is Winter 1961 (not a hardcoded default forever).
+  publication_year: 1961
+  # If true and year cannot be resolved, the pipeline refuses to run.
+  require_publication_year: true
+
+openai:
+  # Best chat-completions model available on this key for precision work.
+  # Note: *-pro models need the Responses API; gpt-5.5 works with our pipeline.
+  model: "gpt-5.5"
+  max_retries: 3
+  temperature: 0
+  # Parallel page AI workers. Validation/continuation stays sequential for
+  # identical client-facing title/name/chapter rules.
+  max_workers: 6
+
+matching:
+  fuzzy_score_cutoff: 90
+  max_candidates_sent_to_model: 5
+  # Client request: infer blank Printed Page # values when bracketed by a
+  # consistent sequential run (e.g. page 5=51 ... page 13=59 -> fill 52-58).
+  # Set to false to leave blanks as-is and only flag them for review.
+  infer_printed_page_numbers: true

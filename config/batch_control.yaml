@@ -1,0 +1,4 @@
+# Optional batch-control metadata for multi-PDF runs.
+# CLI --year overrides this; this overrides config.yaml when set.
+publication_year: 1961
+issue_label: "Tri Sigma Vol 61 No 2 — Winter 1961"
